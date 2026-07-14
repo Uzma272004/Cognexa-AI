@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Cognexa AI</title>
+
+<!-- Required stack: Marked.js (markdown) + Highlight.js (syntax highlighting) -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><img src="assets/images/logo.png" alt="Cognexa AI logo" class="brand-logo"></div>
+      <div>
+        <div class="brand-name">Cognexa AI</div>
+        <div class="brand-sub">local intelligence</div>
+      </div>
+    </div>
+
+    <button class="btn-new" id="new-chat-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      New session
+    </button>
+
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="session-search" placeholder="Search history…" autocomplete="off">
+    </div>
+
+    <div id="session-list"></div>
+
+    <div class="sidebar-footer">
+      <button class="footer-btn" id="export-md-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        Export chat (.md)
+      </button>
+      <button class="footer-btn" id="export-json-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        Back up all (.json)
+      </button>
+      <button class="footer-btn" id="import-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 21V9m0 0 4 4m-4-4-4 4M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/></svg>
+        Restore backup
+      </button>
+      <input type="file" id="import-file" accept="application/json" hidden>
+      <button class="footer-btn warn" id="clear-all-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M9 6V4h6v2m1 0-1 14H8L7 6"/></svg>
+        Clear all sessions
+      </button>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <div class="header-left">
+        <button id="hamburger" aria-label="Toggle sessions">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <div class="dial">
+          <label for="model-select">MODEL</label>
+          <div class="dial-select-wrap">
+            <select id="model-select"><option>loading…</option></select>
+          </div>
+        </div>
+        <button class="conn-chip" id="conn-chip" title="Click to re-check connection">
+          <span class="led checking" id="led-dot"></span>
+          <span id="conn-text">checking ollama…</span>
+        </button>
+      </div>
+      <div class="header-actions">
+        <label class="switch">
+          <input type="checkbox" id="autospeak-toggle">
+          <span class="track"></span>
+          auto-speak
+        </label>
+        <button class="icon-btn" id="settings-btn" aria-label="Session settings" title="System prompt & temperature">
+          <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button class="icon-btn" id="theme-btn" aria-label="Toggle theme">
+          <svg id="theme-icon" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="offline-banner">
+      <div class="banner-inner">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/></svg>
+        <div class="banner-text">
+          <b>Can't reach Ollama on localhost:11434.</b>
+          Make sure the daemon is running: <code>ollama serve</code> (and <code>ollama pull llama3.2</code> if you have no models yet).
+          If you're viewing this inside Claude's preview panel, the browser blocks that connection unless Ollama explicitly allows this origin — start it with
+          <code>OLLAMA_ORIGINS=https://claude.ai ollama serve</code>, or simplest: download this file and open it directly in your browser instead of previewing it here.
+          <div class="banner-actions">
+            <button class="banner-btn" id="retry-conn-btn">Retry connection</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="chat-area"><div class="chat-inner" id="chat-inner"></div></div>
+
+    <div id="composer">
+      <div class="composer-inner">
+        <canvas id="meter" width="720" height="52"></canvas>
+        <div id="attach-chip-holder"></div>
+        <div class="input-row">
+          <button class="round-btn" id="attach-btn" aria-label="Attach a text file" title="Attach a text file">
+            <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05 12.25 20.24a5 5 0 0 1-7.07-7.07l9.19-9.19a3.5 3.5 0 0 1 4.95 4.95L10.13 17.1a2 2 0 0 1-2.83-2.83l8.49-8.49"/></svg>
+          </button>
+          <input type="file" id="attach-file" accept=".txt,.md,.csv,.json,.log,.js,.py,.html,.css,image/png,image/jpeg,image/webp,image/gif" hidden>
+          <button class="round-btn" id="mic-btn" aria-label="Voice input">
+            <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
+          </button>
+          <textarea id="user-input" rows="1" placeholder="Message Cognexa… (Shift+Enter for new line)"></textarea>
+          <button class="round-btn" id="stop-btn" aria-label="Stop generating" hidden>
+            <svg viewBox="0 0 24 24" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+          </button>
+          <button class="round-btn" id="send-btn" aria-label="Send message">
+            <svg viewBox="0 0 24 24"><path d="M2 12l19-9-6 9 6 9-19-9z"/></svg>
+          </button>
+        </div>
+        <div class="composer-meta">
+          <div class="composer-hint">Runs on your machine via Ollama · Ctrl+K new session · / focus input · Esc stop</div>
+          <div class="char-count" id="char-count">0 chars</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast-stack"></div>
+
+<div id="modal-backdrop">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Are you sure?</div>
+    <p id="modal-body">This can't be undone.</p>
+    <div class="modal-actions">
+      <button id="modal-cancel">Cancel</button>
+      <button class="danger" id="modal-confirm">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="settings-backdrop">
+  <div class="modal settings-panel">
+    <div class="modal-title">Session settings</div>
+    <p class="settings-hint" style="margin-top:-8px;">Applies only to the current session — sent to Ollama with every message.</p>
+    <label class="field-label" for="system-prompt-input">System prompt</label>
+    <textarea id="system-prompt-input" placeholder="e.g. Answer concisely. Prefer code over prose. Cite assumptions."></textarea>
+    <label class="field-label">Temperature — <span class="temp-val" id="temp-val">0.7</span></label>
+    <div class="temp-row">
+      <span style="font-size:10.5px;color:var(--muted);">focused</span>
+      <input type="range" id="temp-input" min="0" max="1.5" step="0.1" value="0.7">
+      <span style="font-size:10.5px;color:var(--muted);">creative</span>
+    </div>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button id="settings-cancel">Close</button>
+      <button class="danger" id="settings-save" style="background:var(--amber);border-color:var(--amber);color:#1b1305;">Save</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/app.js"></script>
+</body>
+</html>
